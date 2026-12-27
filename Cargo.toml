@@ -1,0 +1,15 @@
+[package]
+name = "splat-lattice"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+license = "MIT"
+description = "Eisenstein A2 lattice quantization and conservation-budget pruning primitives for Gaussian splatting"
+repository = "https://github.com/SuperInstance/splat-lattice"
+homepage = "https://github.com/SuperInstance/splat-lattice"
+documentation = "https://docs.rs/splat-lattice"
+readme = "README.md"
+keywords = ["gaussian-splatting", "quantization", "eisenstein", "lattice", "compression"]
+categories = ["algorithms", "graphics", "mathematics"]
+
+[dependencies]
