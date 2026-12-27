@@ -1,1 +1,0 @@
-/home/proart/splat-weave-ship/splat-lattice-repo/target/debug/examples/basic: /home/proart/splat-weave-ship/splat-lattice-repo/examples/basic.rs /home/proart/splat-weave-ship/splat-lattice-repo/src/lib.rs
