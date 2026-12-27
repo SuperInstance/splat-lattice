@@ -51,3 +51,28 @@ Float64: 4.1×10⁻¹². Exact rational rotor in i128 overflows after ~21
 compositions at denominator 65 — exactness is bounded; periodic exact reset
 or denominator management is required. Drift is a dynamic/4D-splat concern,
 not a static-scene one.
+
+## Dynamic weave ablation (2026-12-27, lane 4)
+
+One pipeline: mass pruning + origin-relative storage (16 implicit origins,
+~112 splats/origin, overhead charged to position bits) + hybrid snap-trigger
+(delta=0.008, exact values) + error-weighted t-minus scheduling
+((amp·sigma)²·(1−exp(−d²/4sigma²)), token bank cap 3u). N0=2400 2D additive
+splats, keep 1800, 64×64, T=220 bursty frames, 3 seeds. Equal bytes
+(9900 B storage every variant) and equal update allowance (90/frame;
+actual 19530–19800).
+
+| variant | PSNR | Δ vs full | mean age (f) | max err |
+|---|---|---|---|---|
+| full weave | 21.16 | — | 15.7 | 0.505 |
+| −mass (opacity) | 19.54 | −1.62 | 15.4 | 0.509 |
+| −origin (global) | 20.81 | −0.35 | 16.3 | 0.495 |
+| −snap (all eligible) | 21.16 | −0.00 | 17.3 | 0.506 |
+| −tminus (snap-FIFO) | 20.76 | −0.40 | 11.8 | 0.387 |
+| baseline (opacity+global+RR) | 18.79 | −2.37 | 9.2 | 0.408 |
+
+Minus-one losses sum to 2.37 dB = full−baseline: near-additive. Snap
+contributes 0.00 dB (structural gate only; its delta/√2 certificate does
+not survive a hard update budget). Pilot finding: amp²-only score (no
+sigma²) lost to FIFO by 0.66 dB; the sigma² factor in `error_score` is
+the correction. Full record: SPLAT-WEAVE.md in synergy-brainstorming.

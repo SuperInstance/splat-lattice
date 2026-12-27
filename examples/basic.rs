@@ -14,3 +14,4 @@ fn main() {
     println!("keep 2 by mass: {:?}", budget_select(&masses, 2));
     println!("deadband > 0.5: {:?}", deadband_filter(&masses, 0.5));
 }
+// (weave primitives exercised in README + tests)
