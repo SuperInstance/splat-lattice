@@ -37,6 +37,7 @@
 //! assert_eq!(budget_select(&masses, 1), vec![0]);
 //! ```
 
+#![forbid(unsafe_code)]
 /// Hexagonal A₂ (Eisenstein) lattice quantizer at density `1/delta²`
 /// points per unit area — the same density as a square lattice of spacing
 /// `delta`, so bitrate comparisons are apples-to-apples.
@@ -89,10 +90,7 @@ impl A2Quantizer {
     /// Reconstruct the lattice point for Eisenstein coordinates `(i, j)`.
     pub fn dequantize2(&self, code: (i64, i64)) -> [f64; 2] {
         let (i, j) = (code.0 as f64, code.1 as f64);
-        [
-            self.a * (i + j / 2.0),
-            self.a * (3.0f64.sqrt() / 2.0) * j,
-        ]
+        [self.a * (i + j / 2.0), self.a * (3.0f64.sqrt() / 2.0) * j]
     }
 
     /// Quantize a 3D point on A₂×ℤ: A₂ in the first two coordinates, scalar
@@ -190,7 +188,11 @@ impl OriginFrame {
     /// Panics if `extent <= 0` or `bits` is 0 or > 31.
     pub fn new(origin: [f64; 2], extent: f64, bits: u32) -> Self {
         assert!(extent > 0.0 && (1..=31).contains(&bits));
-        Self { origin, extent, bits }
+        Self {
+            origin,
+            extent,
+            bits,
+        }
     }
 
     /// Quantization step per axis: `extent / 2^bits`.
@@ -305,7 +307,10 @@ pub struct ConfirmGate {
 
 impl ConfirmGate {
     pub fn new(needed: u32) -> Self {
-        Self { needed: needed.max(1), streak: 0 }
+        Self {
+            needed: needed.max(1),
+            streak: 0,
+        }
     }
 
     /// Feed one observation: `changed` = cell differs from last sent.
@@ -362,7 +367,11 @@ impl TokenBank {
     /// Panics if `rate <= 0` or `cap < rate`.
     pub fn new(rate: f64, cap: f64) -> Self {
         assert!(rate > 0.0 && cap >= rate);
-        Self { rate, cap, tokens: 0.0 }
+        Self {
+            rate,
+            cap,
+            tokens: 0.0,
+        }
     }
 
     /// Accrue one frame of budget. Returns tokens that would overflow
@@ -405,6 +414,21 @@ pub fn select_updates(scores: &[f64], eligible: &[bool], budget: usize) -> Vec<u
     idx
 }
 
+impl A2Quantizer {
+    /// Lego stud: alias of `max_error` under the shared stud name.
+    pub fn max_constraint_error(&self) -> f64 {
+        self.max_error()
+    }
+    /// Refusal-style constructor: `None` instead of asserting on bad delta.
+    pub fn try_new(delta: f64) -> Option<Self> {
+        if delta > 0.0 && delta.is_finite() {
+            Some(Self::new(delta))
+        } else {
+            None
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -437,7 +461,10 @@ mod tests {
         let mse_sq: f64 = pts
             .iter()
             .map(|p| {
-                let r = [(p[0] / delta).round() * delta, (p[1] / delta).round() * delta];
+                let r = [
+                    (p[0] / delta).round() * delta,
+                    (p[1] / delta).round() * delta,
+                ];
                 (p[0] - r[0]).powi(2) + (p[1] - r[1]).powi(2)
             })
             .sum::<f64>()
@@ -478,7 +505,7 @@ mod tests {
             let p = [0.5 + p[0] * 0.04, 0.5 + p[1] * 0.04]; // inside extent
             let code = f.encode(p).expect("in extent");
             let back = f.decode(code);
-            let d = ((p[0]-back[0]).powi(2) + (p[1]-back[1]).powi(2)).sqrt();
+            let d = ((p[0] - back[0]).powi(2) + (p[1] - back[1]).powi(2)).sqrt();
             assert!(d <= f.max_error() + 1e-9, "d={d}");
         }
         assert!(f.encode([2.0, 0.5]).is_none()); // outside: no silent clip
@@ -491,7 +518,7 @@ mod tests {
         assert!((s.certificate() - 0.02 / std::f64::consts::SQRT_2).abs() < 1e-15);
         for p in points(10_000) {
             let c = s.snap(p);
-            let d = ((p[0]-c[0]).powi(2) + (p[1]-c[1]).powi(2)).sqrt();
+            let d = ((p[0] - c[0]).powi(2) + (p[1] - c[1]).powi(2)).sqrt();
             assert!(d <= s.certificate() + 1e-9, "d={d}");
         }
         assert!(s.crossed([0.001, 0.0], [0.021, 0.0]));
@@ -502,7 +529,7 @@ mod tests {
     fn confirm_gate_counts_changed_not_same_cell() {
         let mut g = ConfirmGate::new(2);
         assert!(!g.observe(true));
-        assert!(g.observe(true));   // second consecutive change fires
+        assert!(g.observe(true)); // second consecutive change fires
         assert!(!g.observe(false)); // quiet resets streak
         assert!(!g.observe(true));
         assert!(g.observe(true));
@@ -514,7 +541,7 @@ mod tests {
         let near = error_score(1.0, 0.02, 0.01);
         let far = error_score(1.0, 0.02, 0.2);
         assert!(far > near && far <= (0.02f64).powi(2) + 1e-12); // saturates at (amp*sigma)^2
-        // sigma^2 factor: doubling sigma quadruples saturated score
+                                                                 // sigma^2 factor: doubling sigma quadruples saturated score
         assert!((error_score(1.0, 0.04, 1.0) / far - 4.0).abs() < 0.01);
         assert_eq!(error_score(1.0, 0.0, 1.0), 0.0);
     }
@@ -524,9 +551,10 @@ mod tests {
         let mut b = TokenBank::new(10.0, 30.0);
         assert_eq!(b.accrue(), 0.0);
         assert_eq!(b.spend(4), 4);
-        assert_eq!(b.balance(), 6.0);       // unspent conserved, not expired
-        b.accrue(); b.accrue();             // 26
-        assert_eq!(b.accrue(), 6.0);        // 36 -> 6 over cap must force-spend
+        assert_eq!(b.balance(), 6.0); // unspent conserved, not expired
+        b.accrue();
+        b.accrue(); // 26
+        assert_eq!(b.accrue(), 6.0); // 36 -> 6 over cap must force-spend
         assert_eq!(b.spend(100), 36);
         assert_eq!(b.balance(), 0.0);
     }
