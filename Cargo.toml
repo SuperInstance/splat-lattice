@@ -1,15 +1,16 @@
 [package]
 name = "splat-lattice"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 rust-version = "1.70"
-license = "MIT"
 description = "Eisenstein A2 lattice quantization, conservation-budget pruning, origin-relative codec, snap trigger and error-weighted event scheduling for Gaussian splatting"
+license = "MIT OR Apache-2.0"
 repository = "https://github.com/SuperInstance/splat-lattice"
 homepage = "https://github.com/SuperInstance/splat-lattice"
 documentation = "https://docs.rs/splat-lattice"
 readme = "README.md"
 keywords = ["gaussian-splatting", "quantization", "eisenstein", "lattice", "compression"]
 categories = ["algorithms", "graphics", "mathematics"]
+exclude = ["target"]
 
 [dependencies]
